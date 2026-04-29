@@ -1,9 +1,11 @@
 import * as PIXI from 'pixi.js';
 import { EntityManager } from './ecs/EntityManager';
-import { ComponentStorage } from './ecs/ComponentStorage';
+import { ComponentStorage, EntityType } from './ecs/ComponentStorage';
 import { MovementSystem } from './systems/MovementSystem';
 import { RenderSystem } from './systems/RenderSystem';
 import { InputSystem } from './systems/InputSystem';
+import { AISystem } from './systems/AISystem';
+import { SpawnSystem } from './systems/SpawnSystem';
 
 export class Engine {
   public app: PIXI.Application;
@@ -11,6 +13,7 @@ export class Engine {
   public components: ComponentStorage;
   public renderSystem: RenderSystem;
   public inputSystem: InputSystem;
+  public spawnSystem: SpawnSystem;
   public player: number = -1;
 
   constructor() {
@@ -19,6 +22,7 @@ export class Engine {
     this.components = new ComponentStorage(10000);
     this.renderSystem = new RenderSystem(10000);
     this.inputSystem = new InputSystem();
+    this.spawnSystem = new SpawnSystem();
   }
 
   async init() {
@@ -30,6 +34,7 @@ export class Engine {
     this.components.x[this.player] = window.innerWidth / 2;
     this.components.y[this.player] = window.innerHeight / 2;
     this.components.health[this.player] = 100;
+    this.components.type[this.player] = EntityType.PLAYER;
 
     const sprite = new PIXI.Sprite(PIXI.Texture.WHITE);
     sprite.width = 32;
@@ -47,6 +52,12 @@ export class Engine {
       const { vx, vy } = this.inputSystem.getVelocity(5);
       this.components.vx[this.player] = vx;
       this.components.vy[this.player] = vy;
+
+      // Enemy AI
+      AISystem(this.components, this.player, 2, this.em.count);
+      
+      // Spawning
+      this.spawnSystem.update(this, dt);
     }
 
     MovementSystem(this.components, dt, this.em.count);

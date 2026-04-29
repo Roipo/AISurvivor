@@ -30,7 +30,11 @@
     - [x] Step 3: Integrate into Engine
     - [x] Step 4: Run tests and commit
 - [x] **Task 7: Player Input & Entity Spawning**
-- [ ] **Task 8: Basic Enemy AI & Spawning**
+- [x] **Task 8: Basic Enemy AI & Spawning**
+    - [x] Step 1: Implement AISystem (Enemy follows Player)
+    - [x] Step 2: Implement SpawnSystem (Randomly spawn outside viewport)
+    - [x] Step 3: Integrate into Engine.ts
+    - [x] Step 4: Commit
 - [ ] **Task 9: Collision & Combat Logic**
 - [ ] **Task 10: XP Gems & Leveling**
 - [ ] **Task 11: UI & Meta-Progression Shop**
