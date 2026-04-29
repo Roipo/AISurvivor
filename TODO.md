@@ -35,6 +35,10 @@
     - [x] Step 2: Implement SpawnSystem (Randomly spawn outside viewport)
     - [x] Step 3: Integrate into Engine.ts
     - [x] Step 4: Commit
-- [ ] **Task 9: Collision & Combat Logic**
+- [x] **Task 9: Collision & Combat Logic**
+    - [x] Step 1: Implement simple grid-based or O(n^2) collision for now
+    - [x] Step 2: Handle Projectile -> Enemy damage
+    - [x] Step 3: Handle Enemy -> Player damage
+    - [x] Step 4: Commit
 - [ ] **Task 10: XP Gems & Leveling**
 - [ ] **Task 11: UI & Meta-Progression Shop**

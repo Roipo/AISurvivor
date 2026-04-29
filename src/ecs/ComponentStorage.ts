@@ -2,6 +2,8 @@ export enum EntityType {
   NONE = 0,
   PLAYER = 1,
   ENEMY = 2,
+  PROJECTILE = 3,
+  XP = 4,
 }
 
 export class ComponentStorage {

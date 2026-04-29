@@ -12,6 +12,10 @@ export class RenderSystem {
     this.sprites[entity] = sprite;
   }
 
+  getSprite(entity: number): PIXI.Sprite | null {
+    return this.sprites[entity];
+  }
+
   update(components: ComponentStorage) {
     for (let i = 0; i < this.sprites.length; i++) {
       const sprite = this.sprites[i];

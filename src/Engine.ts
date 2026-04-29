@@ -6,6 +6,8 @@ import { RenderSystem } from './systems/RenderSystem';
 import { InputSystem } from './systems/InputSystem';
 import { AISystem } from './systems/AISystem';
 import { SpawnSystem } from './systems/SpawnSystem';
+import { WeaponSystem } from './systems/WeaponSystem';
+import { CollisionSystem } from './systems/CollisionSystem';
 
 export class Engine {
   public app: PIXI.Application;
@@ -14,6 +16,7 @@ export class Engine {
   public renderSystem: RenderSystem;
   public inputSystem: InputSystem;
   public spawnSystem: SpawnSystem;
+  public weaponSystem: WeaponSystem;
   public player: number = -1;
 
   constructor() {
@@ -23,6 +26,7 @@ export class Engine {
     this.renderSystem = new RenderSystem(10000);
     this.inputSystem = new InputSystem();
     this.spawnSystem = new SpawnSystem();
+    this.weaponSystem = new WeaponSystem();
   }
 
   async init() {
@@ -58,6 +62,12 @@ export class Engine {
       
       // Spawning
       this.spawnSystem.update(this, dt);
+
+      // Weapons
+      this.weaponSystem.update(this, dt);
+
+      // Collisions
+      CollisionSystem(this, dt);
     }
 
     MovementSystem(this.components, dt, this.em.count);
