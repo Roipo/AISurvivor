@@ -5,6 +5,7 @@ export class XPSystem {
   public playerXP = 0;
   public playerLevel = 1;
   public xpToNextLevel = 100;
+  public onLevelUp: (() => void) | null = null;
 
   update(engine: Engine, dt: number) {
     const { components, em, player } = engine;
@@ -56,6 +57,8 @@ export class XPSystem {
     this.playerXP -= this.xpToNextLevel;
     this.xpToNextLevel = Math.floor(this.xpToNextLevel * 1.2);
     console.log(`Level Up! Current Level: ${this.playerLevel}`);
-    // Trigger UI (Task 11)
+    if (this.onLevelUp) {
+      this.onLevelUp();
+    }
   }
 }

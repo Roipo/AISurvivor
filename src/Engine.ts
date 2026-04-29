@@ -9,6 +9,8 @@ import { SpawnSystem } from './systems/SpawnSystem';
 import { WeaponSystem } from './systems/WeaponSystem';
 import { CollisionSystem } from './systems/CollisionSystem';
 import { XPSystem } from './systems/XPSystem';
+import { HUD } from './ui/HUD';
+import { LevelUpUI } from './ui/LevelUpUI';
 
 export class Engine {
   public app: PIXI.Application;
@@ -19,6 +21,8 @@ export class Engine {
   public spawnSystem: SpawnSystem;
   public weaponSystem: WeaponSystem;
   public xpSystem: XPSystem;
+  public hud: HUD;
+  public levelUpUI: LevelUpUI;
   public player: number = -1;
 
   constructor() {
@@ -30,6 +34,14 @@ export class Engine {
     this.spawnSystem = new SpawnSystem();
     this.weaponSystem = new WeaponSystem();
     this.xpSystem = new XPSystem();
+    this.hud = new HUD();
+    this.levelUpUI = new LevelUpUI();
+
+    this.xpSystem.onLevelUp = () => {
+      this.levelUpUI.show(this, () => {
+        console.log("Upgrade selected!");
+      });
+    };
   }
 
   async init() {
@@ -74,6 +86,9 @@ export class Engine {
 
       // XP
       this.xpSystem.update(this, dt);
+
+      // UI
+      this.hud.update(this);
     }
 
     MovementSystem(this.components, dt, this.em.count);

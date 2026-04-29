@@ -44,4 +44,8 @@
     - [x] Step 1: Add 'type' and 'value' to ComponentStorage
     - [x] Step 2: Implement XP collection and Magnetism
     - [x] Step 3: Commit
-- [ ] **Task 11: UI & Meta-Progression Shop**
+- [x] **Task 11: UI & Meta-Progression Shop**
+    - [x] Step 1: Implement DOM-based HUD
+    - [x] Step 2: Implement Level-up upgrade picker
+    - [x] Step 3: Final Integration
+    - [x] Step 4: Commit
