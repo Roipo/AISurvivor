@@ -12,7 +12,13 @@
     - [x] Step 3: Run tests
     - [x] Step 4: Commit
 - [x] **Task 3: ECS Component Storage (SoA)**
-- [ ] **Task 4: PixiJS Initialization & Main Loop**
+    - [x] Step 1: Write test for Typed Array storage
+    - [x] Step 2: Implement ComponentStorage
+    - [x] Step 3: Run tests and commit
+- [x] **Task 4: PixiJS Initialization & Main Loop**
+    - [x] Step 1: Implement Engine boilerplate
+    - [x] Step 2: Initialize in main.ts
+    - [x] Step 3: Commit
 - [ ] **Task 5: Movement System**
 - [ ] **Task 6: Render Synchronization System**
 - [ ] **Task 7: Player Input & Entity Spawning**
