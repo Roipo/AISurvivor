@@ -11,7 +11,7 @@
     - [x] Step 2: Implement EntityManager
     - [x] Step 3: Run tests
     - [x] Step 4: Commit
-- [ ] **Task 3: ECS Component Storage (SoA)**
+- [x] **Task 3: ECS Component Storage (SoA)**
 - [ ] **Task 4: PixiJS Initialization & Main Loop**
 - [ ] **Task 5: Movement System**
 - [ ] **Task 6: Render Synchronization System**
