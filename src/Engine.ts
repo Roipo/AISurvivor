@@ -2,25 +2,54 @@ import * as PIXI from 'pixi.js';
 import { EntityManager } from './ecs/EntityManager';
 import { ComponentStorage } from './ecs/ComponentStorage';
 import { MovementSystem } from './systems/MovementSystem';
+import { RenderSystem } from './systems/RenderSystem';
+import { InputSystem } from './systems/InputSystem';
 
 export class Engine {
   public app: PIXI.Application;
   public em: EntityManager;
   public components: ComponentStorage;
+  public renderSystem: RenderSystem;
+  public inputSystem: InputSystem;
+  public player: number = -1;
 
   constructor() {
     this.app = new PIXI.Application();
     this.em = new EntityManager(10000);
     this.components = new ComponentStorage(10000);
+    this.renderSystem = new RenderSystem(10000);
+    this.inputSystem = new InputSystem();
   }
 
   async init() {
     await this.app.init({ background: '#1099bb', resizeTo: window });
     document.body.appendChild(this.app.canvas);
+
+    // Create Player
+    this.player = this.em.createEntity();
+    this.components.x[this.player] = window.innerWidth / 2;
+    this.components.y[this.player] = window.innerHeight / 2;
+    this.components.health[this.player] = 100;
+
+    const sprite = new PIXI.Sprite(PIXI.Texture.WHITE);
+    sprite.width = 32;
+    sprite.height = 32;
+    sprite.anchor.set(0.5);
+    sprite.tint = 0x00ff00; // Green for player
+    this.app.stage.addChild(sprite);
+    this.renderSystem.setSprite(this.player, sprite);
+
     this.app.ticker.add((ticker) => this.update(ticker.deltaTime));
   }
 
   update(dt: number) {
+    if (this.player !== -1) {
+      const { vx, vy } = this.inputSystem.getVelocity(5);
+      this.components.vx[this.player] = vx;
+      this.components.vy[this.player] = vy;
+    }
+
     MovementSystem(this.components, dt, this.em.count);
+    this.renderSystem.update(this.components);
   }
 }

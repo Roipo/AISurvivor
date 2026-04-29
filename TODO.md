@@ -24,8 +24,12 @@
     - [x] Step 2: Implement MovementSystem
     - [x] Step 3: Integrate into Engine.update
     - [x] Step 4: Run tests and commit
-- [ ] **Task 6: Render Synchronization System**
-- [ ] **Task 7: Player Input & Entity Spawning**
+- [x] **Task 6: Render Synchronization System**
+    - [x] Step 1: Write failing test for RenderSystem
+    - [x] Step 2: Implement RenderSystem
+    - [x] Step 3: Integrate into Engine
+    - [x] Step 4: Run tests and commit
+- [x] **Task 7: Player Input & Entity Spawning**
 - [ ] **Task 8: Basic Enemy AI & Spawning**
 - [ ] **Task 9: Collision & Combat Logic**
 - [ ] **Task 10: XP Gems & Leveling**
