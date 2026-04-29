@@ -19,7 +19,11 @@
     - [x] Step 1: Implement Engine boilerplate
     - [x] Step 2: Initialize in main.ts
     - [x] Step 3: Commit
-- [ ] **Task 5: Movement System**
+- [x] **Task 5: Movement System**
+    - [x] Step 1: Write failing test for MovementSystem
+    - [x] Step 2: Implement MovementSystem
+    - [x] Step 3: Integrate into Engine.update
+    - [x] Step 4: Run tests and commit
 - [ ] **Task 6: Render Synchronization System**
 - [ ] **Task 7: Player Input & Entity Spawning**
 - [ ] **Task 8: Basic Enemy AI & Spawning**

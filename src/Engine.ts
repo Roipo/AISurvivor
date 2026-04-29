@@ -1,6 +1,7 @@
 import * as PIXI from 'pixi.js';
 import { EntityManager } from './ecs/EntityManager';
 import { ComponentStorage } from './ecs/ComponentStorage';
+import { MovementSystem } from './systems/MovementSystem';
 
 export class Engine {
   public app: PIXI.Application;
@@ -20,6 +21,6 @@ export class Engine {
   }
 
   update(dt: number) {
-    // Systems will go here
+    MovementSystem(this.components, dt, this.em.count);
   }
 }
