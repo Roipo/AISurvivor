@@ -1,3 +1,4 @@
+import * as PIXI from 'pixi.js';
 import { Engine } from '../Engine';
 import { EntityType } from '../ecs/ComponentStorage';
 
@@ -33,6 +34,25 @@ export function CollisionSystem(engine: Engine, dt: number) {
               const enemySprite = engine.renderSystem.getSprite(j);
               if (enemySprite) {
                   enemySprite.visible = false;
+              }
+
+              // Spawn XP Gem
+              try {
+                  const xpGem = em.createEntity();
+                  components.type[xpGem] = EntityType.XP;
+                  components.x[xpGem] = components.x[j];
+                  components.y[xpGem] = components.y[j];
+                  components.xpValue[xpGem] = 10;
+
+                  const sprite = new PIXI.Sprite(PIXI.Texture.WHITE);
+                  sprite.width = 6;
+                  sprite.height = 6;
+                  sprite.anchor.set(0.5);
+                  sprite.tint = 0x00ffff; // Cyan for XP
+                  engine.app.stage.addChild(sprite);
+                  engine.renderSystem.setSprite(xpGem, sprite);
+              } catch (e) {
+                  console.warn("Could not spawn XP gem", e);
               }
             }
             break;

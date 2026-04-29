@@ -13,6 +13,7 @@ export class ComponentStorage {
   public vy: Float32Array;
   public health: Float32Array;
   public type: Uint8Array;
+  public xpValue: Float32Array;
 
   constructor(maxEntities: number) {
     this.x = new Float32Array(maxEntities);
@@ -21,5 +22,6 @@ export class ComponentStorage {
     this.vy = new Float32Array(maxEntities);
     this.health = new Float32Array(maxEntities);
     this.type = new Uint8Array(maxEntities);
+    this.xpValue = new Float32Array(maxEntities);
   }
 }

@@ -40,5 +40,8 @@
     - [x] Step 2: Handle Projectile -> Enemy damage
     - [x] Step 3: Handle Enemy -> Player damage
     - [x] Step 4: Commit
-- [ ] **Task 10: XP Gems & Leveling**
+- [x] **Task 10: XP Gems & Leveling**
+    - [x] Step 1: Add 'type' and 'value' to ComponentStorage
+    - [x] Step 2: Implement XP collection and Magnetism
+    - [x] Step 3: Commit
 - [ ] **Task 11: UI & Meta-Progression Shop**
