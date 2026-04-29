@@ -6,7 +6,11 @@
     - [x] Step 3: Create index.html
     - [x] Step 4: Create vite.config.ts
     - [x] Step 5: Commit changes
-- [ ] **Task 2: Core ECS - EntityManager**
+- [x] **Task 2: Core ECS - EntityManager**
+    - [x] Step 1: Write failing test for EntityManager
+    - [x] Step 2: Implement EntityManager
+    - [x] Step 3: Run tests
+    - [x] Step 4: Commit
 - [ ] **Task 3: ECS Component Storage (SoA)**
 - [ ] **Task 4: PixiJS Initialization & Main Loop**
 - [ ] **Task 5: Movement System**
