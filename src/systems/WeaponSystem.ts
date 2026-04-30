@@ -1,15 +1,15 @@
 import * as PIXI from 'pixi.js';
 import { Engine } from '../Engine';
 import { EntityType } from '../ecs/ComponentStorage';
+import { REGISTRY } from '../data/Registry';
 
 export class WeaponSystem {
   private timer = 0;
-  private interval = 60; // Every 60 frames
-  private projectileSpeed = 10;
 
   update(engine: Engine, dt: number) {
+    const archetype = REGISTRY.weapons.WAND;
     this.timer += dt;
-    if (this.timer >= this.interval) {
+    if (this.timer >= archetype.interval) {
       this.timer = 0;
       this.fire(engine);
     }
@@ -19,6 +19,7 @@ export class WeaponSystem {
     const { components, em, player } = engine;
     if (player === -1) return;
 
+    const archetype = REGISTRY.weapons.WAND;
     const px = components.x[player];
     const py = components.y[player];
 
@@ -48,15 +49,17 @@ export class WeaponSystem {
         components.type[projectile] = EntityType.PROJECTILE;
         components.x[projectile] = px;
         components.y[projectile] = py;
-        components.vx[projectile] = (dx / dist) * this.projectileSpeed;
-        components.vy[projectile] = (dy / dist) * this.projectileSpeed;
+        components.vx[projectile] = (dx / dist) * archetype.projectileSpeed;
+        components.vy[projectile] = (dy / dist) * archetype.projectileSpeed;
         components.health[projectile] = 1; 
+        components.radius[projectile] = archetype.radius;
+        components.damage[projectile] = archetype.damage;
 
         const sprite = new PIXI.Sprite(PIXI.Texture.WHITE);
-        sprite.width = 8;
-        sprite.height = 8;
+        sprite.width = archetype.radius * 2;
+        sprite.height = archetype.radius * 2;
         sprite.anchor.set(0.5);
-        sprite.tint = 0xffff00; // Yellow for projectiles
+        sprite.tint = archetype.color;
         engine.app.stage.addChild(sprite);
         engine.renderSystem.setSprite(projectile, sprite);
       } catch (e) {
