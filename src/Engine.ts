@@ -36,6 +36,7 @@ export class Engine {
   public shop: Shop;
   public player: number = -1;
   public state: GameState = GameState.SHOP;
+  public playerSpeedBonus: number = 0;
 
   constructor() {
     this.app = new PIXI.Application();
