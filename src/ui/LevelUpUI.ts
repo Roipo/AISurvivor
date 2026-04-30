@@ -1,4 +1,5 @@
 import { Engine } from '../Engine';
+import { REGISTRY } from '../data/Registry';
 
 export class LevelUpUI {
   private container: HTMLElement;
@@ -23,18 +24,15 @@ export class LevelUpUI {
     title.style.color = "white";
     this.overlay.appendChild(title);
 
-    const options = [
-      { name: "Max Health +20", effect: () => { engine.components.health[engine.player] += 20; } },
-      { name: "Move Speed +1", effect: () => { /* Logic to increase player speed */ } },
-      { name: "Attack Speed +10%", effect: () => { /* Logic to decrease weapon interval */ } }
-    ];
+    const options = REGISTRY.inGameUpgrades;
 
     options.forEach(opt => {
       const btn = document.createElement('button');
       btn.innerText = opt.name;
+      btn.title = opt.description;
       btn.style.cssText = "margin: 10px; padding: 10px 20px; cursor: pointer; font-size: 18px;";
       btn.onclick = () => {
-        opt.effect();
+        opt.effect(engine);
         this.hide(engine);
         onSelect();
       };
