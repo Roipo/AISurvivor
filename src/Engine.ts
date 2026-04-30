@@ -11,6 +11,15 @@ import { CollisionSystem } from './systems/CollisionSystem';
 import { XPSystem } from './systems/XPSystem';
 import { HUD } from './ui/HUD';
 import { LevelUpUI } from './ui/LevelUpUI';
+import { REGISTRY } from './data/Registry';
+import { GlobalState } from './state/GlobalState';
+import { Shop } from './ui/Shop';
+
+export enum GameState {
+  SHOP,
+  PLAYING,
+  GAME_OVER
+}
 
 export class Engine {
   public app: PIXI.Application;
@@ -23,7 +32,10 @@ export class Engine {
   public xpSystem: XPSystem;
   public hud: HUD;
   public levelUpUI: LevelUpUI;
+  public globalState: GlobalState;
+  public shop: Shop;
   public player: number = -1;
+  public state: GameState = GameState.SHOP;
 
   constructor() {
     this.app = new PIXI.Application();
@@ -36,6 +48,8 @@ export class Engine {
     this.xpSystem = new XPSystem();
     this.hud = new HUD();
     this.levelUpUI = new LevelUpUI();
+    this.globalState = new GlobalState();
+    this.shop = new Shop();
 
     this.xpSystem.onLevelUp = () => {
       this.levelUpUI.show(this, () => {
@@ -48,32 +62,78 @@ export class Engine {
     await this.app.init({ background: '#1099bb', resizeTo: window });
     document.body.appendChild(this.app.canvas);
 
-    // Create Player
-    this.player = this.em.createEntity();
-    this.components.x[this.player] = window.innerWidth / 2;
-    this.components.y[this.player] = window.innerHeight / 2;
-    this.components.health[this.player] = 100;
-    this.components.type[this.player] = EntityType.PLAYER;
-
-    const sprite = new PIXI.Sprite(PIXI.Texture.WHITE);
-    sprite.width = 32;
-    sprite.height = 32;
-    sprite.anchor.set(0.5);
-    sprite.tint = 0x00ff00; // Green for player
-    this.app.stage.addChild(sprite);
-    this.renderSystem.setSprite(this.player, sprite);
+    this.showShop();
 
     this.app.ticker.add((ticker) => this.update(ticker.deltaTime));
   }
 
+  showShop() {
+    this.state = GameState.SHOP;
+    this.hud.hide();
+    this.shop.show(this.globalState, () => {
+      this.startMission();
+    });
+  }
+
+  startMission() {
+    this.reset();
+    this.state = GameState.PLAYING;
+    this.hud.show();
+
+    // Create Player
+    this.player = this.em.createEntity();
+    this.components.x[this.player] = window.innerWidth / 2;
+    this.components.y[this.player] = window.innerHeight / 2;
+    
+    // Apply meta-upgrades
+    const healthBonus = this.globalState.getUpgradeLevel('health') * REGISTRY.metaUpgrades.health.bonusPerLevel;
+    this.components.health[this.player] = REGISTRY.player.health + healthBonus;
+    this.components.maxHealth[this.player] = REGISTRY.player.health + healthBonus;
+    this.components.radius[this.player] = REGISTRY.player.radius;
+    this.components.type[this.player] = EntityType.PLAYER;
+
+    const sprite = new PIXI.Sprite(PIXI.Texture.WHITE);
+    sprite.width = REGISTRY.player.radius * 2;
+    sprite.height = REGISTRY.player.radius * 2;
+    sprite.anchor.set(0.5);
+    sprite.tint = REGISTRY.player.color;
+    this.app.stage.addChild(sprite);
+    this.renderSystem.setSprite(this.player, sprite);
+  }
+
+  reset() {
+    // Clear all sprites
+    const sprites = this.renderSystem.getAllSprites();
+    for (let i = 0; i < sprites.length; i++) {
+      const s = sprites[i];
+      if (s) {
+        this.app.stage.removeChild(s);
+        s.destroy();
+      }
+    }
+    this.renderSystem.clear();
+    this.em.reset();
+    for (let i = 0; i < this.components.type.length; i++) {
+      this.components.type[i] = EntityType.NONE;
+    }
+    this.player = -1;
+    // Reset XP System state
+    this.xpSystem.playerXP = 0;
+    this.xpSystem.playerLevel = 1;
+    this.xpSystem.xpToNextLevel = REGISTRY.player.startingXPToNextLevel;
+  }
+
   update(dt: number) {
+    if (this.state !== GameState.PLAYING) return;
+
     if (this.player !== -1) {
-      const { vx, vy } = this.inputSystem.getVelocity(5);
+      const speedBonus = this.globalState.getUpgradeLevel('speed') * REGISTRY.metaUpgrades.speed.bonusPerLevel;
+      const { vx, vy } = this.inputSystem.getVelocity(REGISTRY.player.speed + speedBonus);
       this.components.vx[this.player] = vx;
       this.components.vy[this.player] = vy;
 
       // Enemy AI
-      AISystem(this.components, this.player, 2, this.em.count);
+      AISystem(this.components, this.player, this.em.count);
       
       // Spawning
       this.spawnSystem.update(this, dt);
@@ -89,6 +149,11 @@ export class Engine {
 
       // UI
       this.hud.update(this);
+
+      // Check Death
+      if (this.components.health[this.player] <= 0) {
+        this.showShop();
+      }
     }
 
     MovementSystem(this.components, dt, this.em.count);
