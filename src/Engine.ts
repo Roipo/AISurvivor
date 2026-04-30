@@ -127,8 +127,8 @@ export class Engine {
     if (this.state !== GameState.PLAYING) return;
 
     if (this.player !== -1) {
-      const speedBonus = this.globalState.getUpgradeLevel('speed') * REGISTRY.metaUpgrades.speed.bonusPerLevel;
-      const { vx, vy } = this.inputSystem.getVelocity(REGISTRY.player.speed + speedBonus);
+      const metaSpeedBonus = this.globalState.getUpgradeLevel('speed') * REGISTRY.metaUpgrades.speed.bonusPerLevel;
+      const { vx, vy } = this.inputSystem.getVelocity(REGISTRY.player.speed + metaSpeedBonus + this.playerSpeedBonus);
       this.components.vx[this.player] = vx;
       this.components.vy[this.player] = vy;
 
