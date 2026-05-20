@@ -25,6 +25,13 @@ describe('WeaponSystem', () => {
     components.x[enemy] = 100;
     components.y[enemy] = 0;
 
+    const weapon = em.createEntity();
+    components.type[weapon] = EntityType.WEAPON;
+    components.subType[weapon] = 0; // WAND
+    components.level[weapon] = 1;
+    components.parent[weapon] = player;
+    components.timer[weapon] = 0;
+
     // We need a mock engine or at least the parts WeaponSystem needs
     const mockEngine = {
       em,
@@ -34,7 +41,7 @@ describe('WeaponSystem', () => {
       renderSystem: { setSprite: () => {} }
     } as any;
 
-    weaponSystem.update(mockEngine, 60); // Trigger spawn (default interval 60)
+    weaponSystem.update(mockEngine, 40); // Trigger spawn (WAND interval is 40)
 
     // Check if a projectile was spawned
     let projectileFound = false;

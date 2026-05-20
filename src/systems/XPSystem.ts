@@ -1,10 +1,11 @@
 import { Engine } from '../Engine';
 import { EntityType } from '../ecs/ComponentStorage';
+import { REGISTRY } from '../data/Registry';
 
 export class XPSystem {
   public playerXP = 0;
   public playerLevel = 1;
-  public xpToNextLevel = 100;
+  public xpToNextLevel = REGISTRY.player.startingXPToNextLevel;
   public onLevelUp: (() => void) | null = null;
 
   update(engine: Engine, dt: number) {
@@ -13,9 +14,7 @@ export class XPSystem {
 
     const px = components.x[player];
     const py = components.y[player];
-    const pickupRadius = 100;
-    const collectionRadius = 20;
-    const magnetismSpeed = 8;
+    const { pickupRadius, collectionRadius, magnetismSpeed } = REGISTRY.player;
 
     for (let i = 0; i < em.count; i++) {
       if (components.type[i] === EntityType.XP) {
@@ -32,6 +31,9 @@ export class XPSystem {
           } else {
             // Collection
             this.playerXP += components.xpValue[i];
+            if (engine.globalState) {
+              engine.globalState.addGold(components.goldValue[i]);
+            }
             components.type[i] = EntityType.NONE;
             
             const sprite = engine.renderSystem.getSprite(i);
@@ -55,7 +57,7 @@ export class XPSystem {
   private levelUp() {
     this.playerLevel++;
     this.playerXP -= this.xpToNextLevel;
-    this.xpToNextLevel = Math.floor(this.xpToNextLevel * 1.2);
+    this.xpToNextLevel = Math.floor(this.xpToNextLevel * REGISTRY.player.xpLevelMultiplier);
     console.log(`Level Up! Current Level: ${this.playerLevel}`);
     if (this.onLevelUp) {
       this.onLevelUp();

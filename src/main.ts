@@ -1,3 +1,4 @@
+import './style.css';
 import { Engine } from './Engine';
 
 const engine = new Engine();

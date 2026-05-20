@@ -1,63 +1,62 @@
-# Project Specification: AI Survivor (Vampire Survivor Clone)
+# Project Specification: AI Survivor (Refactored)
 
 ## 1. Overview
-A high-performance "Survivor-like" game built for the web. The focus is on handling thousands of entities simultaneously using a data-oriented Entity Component System (ECS) and PixiJS for rendering.
+A high-performance "Survivor-like" game using a data-oriented Entity Component System (ECS). The core focus is on a **data-driven** architecture where entity behavior and stats are defined in external registries rather than hardcoded in systems.
 
 ## 2. Tech Stack
 - **Engine:** PixiJS (v8+)
-- **Language:** TypeScript
-- **Architecture:** Custom Data-Oriented ECS using Typed Arrays (Float32Array) for state.
-- **UI:** DOM-based overlay for menus and leveling.
-- **Assets:** Placeholder shapes (Rectangles for player/enemies, Circles for projectiles).
+- **Architecture:** 
+    - **ECS:** Data-Oriented (SoA) for state.
+    - **Data-Driven:** All entity stats (health, speed, damage) and system configs (spawn rates, weapon intervals) reside in a central **Registry**.
+    - **Isolation:** The `Engine` acts only as a runner. Gameplay logic is encapsulated in isolated systems and state controllers.
 
-## 3. ECS Architecture
+## 3. Data-Driven Architecture
 
-### Entities
-Unique integer IDs managed by an `EntityManager`.
+### 3.1 Registry (Single Source of Truth)
+A central data structure defining archetypes:
+- **Enemy Registry:** Defines health, speed, and sprite info for different enemy types.
+- **Weapon Registry:** Defines intervals, projectile speeds, and damage for weapons.
+- **Player Registry:** Defines starting stats and progression curves.
 
-### Components (Data Layout)
-Components use a "Structure of Arrays" (SoA) approach for cache efficiency.
-- **Position:** `x[]`, `y[]`
-- **Velocity:** `vx[]`, `vy[]`
-- **Health:** `current[]`, `max[]`
-- **Stats:** `speed[]`, `damage[]`, `attackInterval[]`, `pickupRange[]`
-- **Sprite:** Mapping of EntityID -> PixiJS Sprite instance.
-- **Collidable:** `radius[]`, `type[]` (Player, Enemy, Projectile, XP).
-- **Weapon:** `cooldown[]`, `level[]`, `type[]`.
+### 3.2 Component Storage (SoA)
+Existing components will be expanded to support more dynamic behavior:
+- `x[]`, `y[]`, `vx[]`, `vy[]`
+- `health[]`, `maxHealth[]`
+- `type[]` (Player, Enemy, Projectile, XP)
+- `subType[]` (Index into registries)
+- `radius[]`
+- `timer[]` (General purpose timers for weapons/spawning)
 
-### Systems (Execution Order)
-1. **InputSystem:** Reads keyboard state and updates Player Velocity.
-2. **AISystem:** Calculates direction for enemies (steering toward player).
-3. **MovementSystem:** `pos.x += vel.vx * dt`, `pos.y += vel.vy * dt`.
-4. **CollisionSystem:** 
-    - Spatial Partitioning (Grid-based) for fast lookups.
-    - Resolves Enemy -> Player damage.
-    - Resolves Projectile -> Enemy damage.
-    - Resolves XP -> Player collection.
-5. **WeaponSystem:** Updates cooldowns and spawns Projectile entities.
-6. **HealthSystem:** Removes entities with `health <= 0` and triggers XP drops.
-7. **RenderSystem:** Synchronizes ECS Position with PixiJS Sprite positions.
+## 4. Systems Isolation
 
-## 4. Gameplay Loop
+### Core Systems (Engine)
+- **MovementSystem:** Generic position update.
+- **RenderSystem:** Generic sprite synchronization.
+- **CollisionSystem:** Generic spatial partitioning and hit detection based on `radius`.
 
-### The Run
-- **Spawning:** Enemies spawn in waves outside the camera. Spawn rate and health increase every 60 seconds.
-- **Leveling:** 
-    - Collecting XP gems fills a bar.
-    - On level up, the game pauses, and the user chooses one of three random upgrades (e.g., "Attack Speed +10%", "New Weapon: Fireball").
-- **GameOver:** Player health reaches 0. Shows stats and gold earned.
+### Gameplay Systems (Dynamic)
+- **ArchetypeSystem:** Applies stats from the Registry to new entities based on their `subType`.
+- **TargetingSystem:** Shared logic for finding targets (e.g., nearest enemy).
+- **SpawnSystem:** Uses a wave configuration data structure to decide what and where to spawn.
 
-### Meta-Progression
-- **Currency:** Enemies have a small chance to drop Gold.
-- **Shop:** Permanent upgrades (Health, Speed, Damage) persisted in `localStorage`.
+## 5. Meta-Progression & Persistence
+- **Global State:** A central store for gold and permanent unlocks.
+- **Persistence:** Middleware to sync Global State with `localStorage`.
+- **Shop:** A decoupled UI component that modifies the Global State.
 
-## 5. Development Phases
-1. **Core Engine:** ECS setup + PixiJS stage + Movement.
-2. **Combat:** Basic enemy spawning + Auto-firing weapon + Collision.
-3. **Loop:** XP collection + Level up UI + Stat upgrades.
-4. **Polish:** Timer + Meta-shop + Basic placeholder visuals (colors/shapes).
+## 6. Development Phases (Revised)
+1. **Refactor Phase:**
+    - Implement the `Registry` system.
+    - Decouple `Engine.ts` from specific gameplay logic.
+    - Standardize `CollisionSystem` to use the `radius` component.
+2. **Expansion Phase:**
+    - Add multiple weapon types via data definitions.
+    - Implement a "Wave" system for spawning.
+3. **Meta Phase:**
+    - Implement persistent Global State.
+    - Build the Shop and Main Menu.
 
-## 6. Success Criteria
-- Maintain 60 FPS with 1,000+ enemies on screen.
-- Functional save/load for meta-progression.
-- Completed "game loop" (Start -> Play -> Die -> Upgrade -> Repeat).
+## 7. Success Criteria
+- Adding a new enemy type requires only a JSON/Object entry in the Registry.
+- The `Engine` can run different "modes" (e.g., Shop mode vs. Game mode) by swapping state controllers.
+- 0 hardcoded "magic numbers" in the system loop.

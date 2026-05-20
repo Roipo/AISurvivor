@@ -9,35 +9,56 @@ export class HUD {
   constructor() {
     this.container = document.getElementById('ui-layer') || document.body;
     
+    // Using modern cyberpunk CSS classes
     this.container.innerHTML = `
-      <div style="padding: 10px; pointer-events: none;">
-        <div id="health-container" style="width: 200px; height: 20px; border: 2px solid white; margin-bottom: 5px;">
-          <div id="health-bar" style="width: 100%; height: 100%; background: red;"></div>
+      <div class="hud-container">
+        <div class="hud-panel">
+          <div class="hud-bar-container">
+            <div class="hud-label">HP SYSTEM</div>
+            <div class="hud-progress-well">
+              <div id="health-bar" class="hud-progress-fill hud-hp-fill" style="width: 100%;"></div>
+            </div>
+          </div>
+          <div class="hud-bar-container">
+            <div class="hud-label">EXP LINK</div>
+            <div class="hud-progress-well">
+              <div id="xp-bar" class="hud-progress-fill hud-xp-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div id="stats" class="hud-stats-bubble">LEVEL: 1 | CORE XP: 0/100</div>
         </div>
-        <div id="xp-container" style="width: 200px; height: 10px; border: 1px solid white; margin-bottom: 5px;">
-          <div id="xp-bar" style="width: 0%; height: 100%; background: blue;"></div>
-        </div>
-        <div id="stats" style="font-size: 14px;">Level: 1 | XP: 0/100</div>
       </div>
     `;
 
     this.healthBar = document.getElementById('health-bar')!;
     this.xpBar = document.getElementById('xp-bar')!;
     this.stats = document.getElementById('stats')!;
+    this.hide();
+  }
+
+  show() {
+    (this.container.firstElementChild as HTMLElement).style.display = 'block';
+  }
+
+  hide() {
+    (this.container.firstElementChild as HTMLElement).style.display = 'none';
   }
 
   update(engine: Engine) {
     if (engine.player === -1) return;
 
     const health = engine.components.health[engine.player];
-    const maxHealth = 100; // Hardcoded for now
-    this.healthBar.style.width = `${Math.max(0, (health / maxHealth) * 100)}%`;
+    const maxHealth = engine.components.maxHealth[engine.player];
+    const hpPercent = Math.max(0, (health / maxHealth) * 100);
+    this.healthBar.style.width = `${hpPercent}%`;
 
     const xp = engine.xpSystem.playerXP;
     const nextXP = engine.xpSystem.xpToNextLevel;
     const level = engine.xpSystem.playerLevel;
-    this.xpBar.style.width = `${(xp / nextXP) * 100}%`;
+    const xpPercent = Math.min(100, (xp / nextXP) * 100);
+    this.xpBar.style.width = `${xpPercent}%`;
 
-    this.stats.innerText = `Level: ${level} | XP: ${Math.floor(xp)}/${nextXP}`;
+    const gold = engine.globalState ? engine.globalState.getGold() : 0;
+    this.stats.innerHTML = `SYSTEM CORE: LEVEL ${level} | EXP: ${Math.floor(xp)}/${nextXP} | BANK: 🪙 ${gold}`;
   }
 }

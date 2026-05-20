@@ -100,6 +100,18 @@ export class Engine {
     sprite.tint = REGISTRY.player.color;
     this.app.stage.addChild(sprite);
     this.renderSystem.setSprite(this.player, sprite);
+
+    // Spawn default weapon (WAND)
+    try {
+      const defaultWeapon = this.em.createEntity();
+      this.components.type[defaultWeapon] = EntityType.WEAPON;
+      this.components.subType[defaultWeapon] = 0; // WAND is 0
+      this.components.level[defaultWeapon] = 1;
+      this.components.parent[defaultWeapon] = this.player;
+      this.components.timer[defaultWeapon] = 0; // ready to fire immediately
+    } catch (e) {
+      console.warn("Could not spawn default weapon:", e);
+    }
   }
 
   reset() {
@@ -116,6 +128,9 @@ export class Engine {
     this.em.reset();
     for (let i = 0; i < this.components.type.length; i++) {
       this.components.type[i] = EntityType.NONE;
+      this.components.level[i] = 0;
+      this.components.timer[i] = 0;
+      this.components.parent[i] = -1;
     }
     this.player = -1;
     // Reset XP System state
@@ -158,6 +173,6 @@ export class Engine {
     }
 
     MovementSystem(this.components, dt, this.em.count);
-    this.renderSystem.update(this.components);
+    this.renderSystem.update(this.components, dt);
   }
 }

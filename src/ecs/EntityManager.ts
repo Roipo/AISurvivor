@@ -10,4 +10,8 @@ export class EntityManager {
     if (this.nextId >= this.maxEntities) throw new Error('Max entities reached');
     return this.nextId++;
   }
+
+  reset(): void {
+    this.nextId = 0;
+  }
 }

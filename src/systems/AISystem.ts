@@ -1,12 +1,20 @@
 import { ComponentStorage, EntityType } from '../ecs/ComponentStorage';
+import { REGISTRY } from '../data/Registry';
 
-export function AISystem(components: ComponentStorage, playerEntity: number, speed: number, count: number) {
+export function AISystem(components: ComponentStorage, playerEntity: number, count: number) {
   const px = components.x[playerEntity];
   const py = components.y[playerEntity];
+  const enemies = Object.values(REGISTRY.enemies);
 
   for (let i = 0; i < count; i++) {
     if (components.type[i] !== EntityType.ENEMY) continue;
     
+    const subType = components.subType[i];
+    const archetype = enemies[subType];
+    if (!archetype) continue;
+    
+    const speed = archetype.speed;
+
     // Basic chase logic
     const dx = px - components.x[i];
     const dy = py - components.y[i];

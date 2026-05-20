@@ -24,6 +24,7 @@ describe('RenderSystem', () => {
     
     renderSystem.setSprite(entity, mockSprite);
     
+    components.type[entity] = 1; // Mark active
     components.x[entity] = 100;
     components.y[entity] = 200;
     
@@ -41,6 +42,7 @@ describe('RenderSystem', () => {
     const mockSprite = new PIXI.Sprite();
     renderSystem.setSprite(0, mockSprite);
     
+    components.type[0] = 1; // Mark active
     components.x[0] = 50;
     components.y[0] = 60;
     components.x[1] = 100;

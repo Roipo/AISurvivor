@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ComponentStorage } from '../ecs/ComponentStorage';
+import { ComponentStorage, EntityType } from '../ecs/ComponentStorage';
 import { MovementSystem } from './MovementSystem';
 
 describe('MovementSystem', () => {
@@ -8,6 +8,7 @@ describe('MovementSystem', () => {
     const dt = 1.0;
     
     // Set up initial state for entity 0
+    components.type[0] = EntityType.PLAYER;
     components.x[0] = 100;
     components.y[0] = 200;
     components.vx[0] = 10;
@@ -23,8 +24,11 @@ describe('MovementSystem', () => {
     const components = new ComponentStorage(10);
     const dt = 2.0;
     
+    components.type[0] = EntityType.PLAYER;
     components.x[0] = 0;
     components.vx[0] = 5;
+    
+    components.type[1] = EntityType.PLAYER;
     components.x[1] = 10;
     components.vx[1] = 10;
     

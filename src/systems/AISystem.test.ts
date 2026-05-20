@@ -14,15 +14,17 @@ describe('AISystem', () => {
     components.y[playerEntity] = 100;
 
     components.type[enemyEntity] = EntityType.ENEMY;
+    components.subType[enemyEntity] = 0; // BASIC enemy
     components.x[enemyEntity] = 0;
     components.y[enemyEntity] = 0;
 
-    AISystem(components, playerEntity, 1, 2);
+    AISystem(components, playerEntity, 2);
 
     // Enemy should have velocity towards player
     // direction is (100, 100), normalized is (0.707, 0.707)
-    expect(components.vx[enemyEntity]).toBeCloseTo(0.707, 3);
-    expect(components.vy[enemyEntity]).toBeCloseTo(0.707, 3);
+    // BASIC speed is 2, so 0.707 * 2 = 1.414
+    expect(components.vx[enemyEntity]).toBeCloseTo(1.414, 3);
+    expect(components.vy[enemyEntity]).toBeCloseTo(1.414, 3);
   });
 
   it('should not move the player', () => {
@@ -36,7 +38,7 @@ describe('AISystem', () => {
     components.vx[playerEntity] = 0;
     components.vy[playerEntity] = 0;
 
-    AISystem(components, playerEntity, 1, 1);
+    AISystem(components, playerEntity, 1);
 
     expect(components.vx[playerEntity]).toBe(0);
     expect(components.vy[playerEntity]).toBe(0);

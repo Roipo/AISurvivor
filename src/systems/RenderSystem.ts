@@ -1,5 +1,5 @@
 import * as PIXI from 'pixi.js';
-import { ComponentStorage } from '../ecs/ComponentStorage';
+import { ComponentStorage, EntityType } from '../ecs/ComponentStorage';
 
 export class RenderSystem {
   private sprites: (PIXI.Sprite | null)[] = [];
@@ -16,12 +16,40 @@ export class RenderSystem {
     return this.sprites[entity];
   }
 
-  update(components: ComponentStorage) {
+  getAllSprites(): (PIXI.Sprite | null)[] {
+    return this.sprites;
+  }
+
+  clear() {
+    this.sprites.fill(null);
+  }
+
+  update(components: ComponentStorage, dt: number = 1) {
     for (let i = 0; i < this.sprites.length; i++) {
       const sprite = this.sprites[i];
       if (sprite) {
-        sprite.x = components.x[i];
-        sprite.y = components.y[i];
+        if (components.type[i] === EntityType.NONE) {
+          sprite.visible = false;
+        } else {
+          sprite.visible = true;
+          sprite.x = components.x[i];
+          sprite.y = components.y[i];
+
+          // Custom visual animations for projectiles
+          if (components.type[i] === EntityType.PROJECTILE) {
+            const subType = components.subType[i];
+            if (subType === 4 || subType === 7) {
+              // Spin Boomerangs (4) and Whirlwind Cyclones (7)
+              sprite.rotation += 0.15 * dt;
+            } else if (subType === 6) {
+              // Anchor, rotate, and stretch Quantum Lasers (6) based on tracking coordinates
+              sprite.anchor.set(0, 0.5);
+              sprite.rotation = components.vx[i];
+              sprite.width = components.vy[i];
+              sprite.height = components.radius[i] * 2;
+            }
+          }
+        }
       }
     }
   }
