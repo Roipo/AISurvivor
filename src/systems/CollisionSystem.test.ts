@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ComponentStorage, EntityType } from '../ecs/ComponentStorage';
 import { EntityManager } from '../ecs/EntityManager';
 import { CollisionSystem } from './CollisionSystem';
+import { ENEMY_SUBTYPE } from '../data/Registry';
 
 describe('CollisionSystem', () => {
   let components: ComponentStorage;
@@ -22,6 +23,9 @@ describe('CollisionSystem', () => {
       renderSystem: {
         getSprite: (id: number) => mockSprites.get(id),
         setSprite: (id: number, sprite: any) => mockSprites.set(id, sprite)
+      },
+      spawnSystem: {
+        spawnEnemyAt: vi.fn()
       }
     } as any;
   });
@@ -218,5 +222,62 @@ describe('CollisionSystem', () => {
     expect(components.health[enemy2]).toBe(75);
     expect(components.type[proj]).toBe(EntityType.NONE); // Deactivated after both hits
     expect(sprite.visible).toBe(false);
+  });
+
+  it('SPLITTER death should call spawnEnemyAt twice for MINI_SPLITTER', () => {
+    const proj = em.createEntity();
+    components.type[proj]    = EntityType.PROJECTILE;
+    components.subType[proj] = 0; // WAND
+    components.x[proj] = 0;
+    components.y[proj] = 0;
+    components.radius[proj] = 20;
+    components.damage[proj] = 999;
+    components.health[proj] = 1;
+
+    const splitter = em.createEntity();
+    components.type[splitter]    = EntityType.ENEMY;
+    components.subType[splitter] = ENEMY_SUBTYPE.SPLITTER;
+    components.x[splitter] = 0;
+    components.y[splitter] = 0;
+    components.radius[splitter] = 16;
+    components.health[splitter] = 1;
+
+    mockSprites.set(proj, { visible: true });
+    mockSprites.set(splitter, { visible: true });
+
+    CollisionSystem(mockEngine, 1);
+
+    expect(components.type[splitter]).toBe(EntityType.NONE); // Splitter killed
+    expect(mockEngine.spawnSystem.spawnEnemyAt).toHaveBeenCalledTimes(2);
+    expect(mockEngine.spawnSystem.spawnEnemyAt).toHaveBeenCalledWith(
+      mockEngine, ENEMY_SUBTYPE.MINI_SPLITTER, expect.any(Number), expect.any(Number)
+    );
+  });
+
+  it('ranged bullet should damage player and deactivate on contact', () => {
+    mockEngine.player = em.createEntity();
+    components.type[mockEngine.player]   = EntityType.PLAYER;
+    components.x[mockEngine.player]      = 0;
+    components.y[mockEngine.player]      = 0;
+    components.radius[mockEngine.player] = 16;
+    components.health[mockEngine.player] = 100;
+
+    const bullet = em.createEntity();
+    components.type[bullet]    = EntityType.PROJECTILE;
+    components.subType[bullet] = 10; // RANGED_BULLET
+    components.x[bullet]       = 5;
+    components.y[bullet]       = 0;
+    components.radius[bullet]  = 5;
+    components.damage[bullet]  = 8;
+    components.health[bullet]  = 1;
+
+    const bSprite = { visible: true };
+    mockSprites.set(bullet, bSprite);
+
+    CollisionSystem(mockEngine, 1);
+
+    expect(components.health[mockEngine.player]).toBe(92); // 100 - 8
+    expect(components.type[bullet]).toBe(EntityType.NONE); // Deactivated
+    expect(bSprite.visible).toBe(false);
   });
 });

@@ -14,10 +14,18 @@ import { LevelUpUI } from './ui/LevelUpUI';
 import { REGISTRY } from './data/Registry';
 import { GlobalState } from './state/GlobalState';
 import { Shop } from './ui/Shop';
+import { DifficultySystem } from './systems/DifficultySystem';
+import { ThemeManager } from './ui/ThemeManager';
+import { MainMenu } from './ui/MainMenu';
+import { LevelSelectUI } from './ui/LevelSelectUI';
+import { LevelCompleteUI } from './ui/LevelCompleteUI';
 
 export enum GameState {
+  MAIN_MENU,
+  LEVEL_SELECT,
   SHOP,
   PLAYING,
+  LEVEL_COMPLETE,
   GAME_OVER
 }
 
@@ -34,9 +42,17 @@ export class Engine {
   public levelUpUI: LevelUpUI;
   public globalState: GlobalState;
   public shop: Shop;
+  public themeManager: ThemeManager;
+  public mainMenu: MainMenu;
+  public levelSelectUI: LevelSelectUI;
+  public levelCompleteUI: LevelCompleteUI;
   public player: number = -1;
-  public state: GameState = GameState.SHOP;
+  public state: GameState = GameState.MAIN_MENU;
   public playerSpeedBonus: number = 0;
+  public difficultySystem: DifficultySystem;
+  
+  public currentLevelId: string = 'STAGE_1';
+  public kills: number = 0;
 
   constructor() {
     this.app = new PIXI.Application();
@@ -51,6 +67,11 @@ export class Engine {
     this.levelUpUI = new LevelUpUI();
     this.globalState = new GlobalState();
     this.shop = new Shop();
+    this.themeManager = new ThemeManager();
+    this.mainMenu = new MainMenu();
+    this.levelSelectUI = new LevelSelectUI();
+    this.levelCompleteUI = new LevelCompleteUI();
+    this.difficultySystem = new DifficultySystem();
 
     this.xpSystem.onLevelUp = () => {
       this.levelUpUI.show(this, () => {
@@ -60,12 +81,45 @@ export class Engine {
   }
 
   async init() {
-    await this.app.init({ background: '#1099bb', resizeTo: window });
+    // Apply saved theme before canvas init so bg color matches
+    this.themeManager.init();
+    const initialBg = this.themeManager.getCurrentTheme().canvasBg;
+
+    await this.app.init({ background: initialBg, resizeTo: window });
     document.body.appendChild(this.app.canvas);
 
-    this.showShop();
+    // Keep PIXI canvas bg in sync with theme changes
+    this.themeManager.onThemeChange((theme) => {
+      this.app.renderer.background.color = theme.canvasBg;
+    });
+
+    this.showMainMenu();
 
     this.app.ticker.add((ticker) => this.update(ticker.deltaTime));
+  }
+
+  showMainMenu() {
+    this.state = GameState.MAIN_MENU;
+    this.hud.hide();
+    this.mainMenu.show(
+      this.globalState,
+      this.themeManager,
+      () => this.showLevelSelect(),   // New Game
+      () => this.showLevelSelect(),   // Continue
+    );
+  }
+
+  showLevelSelect() {
+    this.state = GameState.LEVEL_SELECT;
+    this.levelSelectUI.show(
+      this.globalState,
+      this.themeManager,
+      (levelId) => {
+        this.currentLevelId = levelId;
+        this.showShop();
+      },
+      () => this.showMainMenu()
+    );
   }
 
   showShop() {
@@ -75,6 +129,7 @@ export class Engine {
       this.startMission();
     });
   }
+
 
   startMission() {
     this.reset();
@@ -112,6 +167,13 @@ export class Engine {
     } catch (e) {
       console.warn("Could not spawn default weapon:", e);
     }
+
+    // Pre-spawn an opening pack so the screen isn't empty on day 1
+    const OPENING_COUNT = 8;
+    for (let k = 0; k < OPENING_COUNT; k++) {
+      const angle = (k / OPENING_COUNT) * Math.PI * 2;
+      this.spawnSystem.spawnSingleEnemy(this, 0 /* BASIC */, angle);
+    }
   }
 
   reset() {
@@ -137,6 +199,11 @@ export class Engine {
     this.xpSystem.playerXP = 0;
     this.xpSystem.playerLevel = 1;
     this.xpSystem.xpToNextLevel = REGISTRY.player.startingXPToNextLevel;
+    // Reset difficulty
+    this.difficultySystem.reset();
+    this.spawnSystem.reset();
+    this.playerSpeedBonus = 0;
+    this.kills = 0;
   }
 
   update(dt: number) {
@@ -148,8 +215,11 @@ export class Engine {
       this.components.vx[this.player] = vx;
       this.components.vy[this.player] = vy;
 
+      // Difficulty (must tick before spawning)
+      this.difficultySystem.update(dt);
+
       // Enemy AI
-      AISystem(this.components, this.player, this.em.count);
+      AISystem(this, dt);
       
       // Spawning
       this.spawnSystem.update(this, dt);
@@ -168,11 +238,53 @@ export class Engine {
 
       // Check Death
       if (this.components.health[this.player] <= 0) {
-        this.showShop();
+        this.showMainMenu();
+      } else {
+        // Check Level Completion Target
+        const currentLevel = REGISTRY.levels[this.currentLevelId];
+        if (currentLevel) {
+          const target = currentLevel.completionTarget;
+          let completed = false;
+          
+          if (target.type === 'TIME' && this.difficultySystem.elapsedMinutes >= target.minutes) {
+            completed = true;
+          } else if (target.type === 'SCORE' && this.kills >= target.amount) { // Treat score as kills for now
+            completed = true;
+          }
+
+          if (completed) {
+            this.handleLevelComplete();
+          }
+        }
       }
     }
 
     MovementSystem(this.components, dt, this.em.count);
     this.renderSystem.update(this.components, dt);
+  }
+
+  handleLevelComplete() {
+    this.state = GameState.LEVEL_COMPLETE;
+    this.hud.hide();
+    
+    const timeSurvivedStr = `${Math.floor(this.difficultySystem.elapsedMinutes)}m ${Math.floor((this.difficultySystem.elapsedMinutes * 60) % 60)}s`;
+    
+    // Unlock next level if applicable
+    this.globalState.unlockNextLevel();
+    
+    // Bank gold (e.g., small bonus for completion + what was collected)
+    const earnedGold = 100 + Math.floor(this.kills / 10); 
+    this.globalState.addGold(earnedGold);
+    
+    this.levelCompleteUI.show(
+      {
+        timeSurvived: timeSurvivedStr,
+        kills: this.kills,
+        goldEarned: earnedGold
+      },
+      () => {
+        this.showLevelSelect();
+      }
+    );
   }
 }

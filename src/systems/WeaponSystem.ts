@@ -272,6 +272,7 @@ export class WeaponSystem {
               if (distSq <= hitRadius * hitRadius) {
                 components.health[j] -= scaledDamage;
                 if (components.health[j] <= 0) {
+                  engine.kills++;
                   // Clean up dead enemy in the same tick
                   components.type[j] = EntityType.NONE;
                   const enemySprite = engine.renderSystem.getSprite(j);

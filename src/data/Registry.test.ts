@@ -36,10 +36,11 @@ describe('Registry', () => {
     expect(REGISTRY.weapons.DIRECTIONAL_SPREAD.intervalScale).toBe(-0.05);
   });
 
-  it('should have spawning configuration', () => {
-    expect(REGISTRY.spawning).toBeDefined();
-    expect(REGISTRY.spawning.interval).toBe(60);
-    expect(REGISTRY.spawning.distance).toBe(600);
+  it('should have difficulty configuration', () => {
+    expect(REGISTRY.difficulty).toBeDefined();
+    expect(REGISTRY.difficulty.spawnIntervalMin).toBe(8);
+    expect(REGISTRY.difficulty.spawnIntervalMax).toBe(20);
+    expect(REGISTRY.difficulty.spawnDistance).toBe(600);
   });
 
   it('should have metaUpgrades', () => {

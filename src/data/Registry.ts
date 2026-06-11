@@ -49,6 +49,34 @@ export interface InGameUpgrade {
   effect: (engine: any) => void;
 }
 
+export type CompletionTarget = 
+  | { type: 'TIME', minutes: number }
+  | { type: 'SCORE', amount: number }
+  | { type: 'UPGRADES', count: number };
+
+export interface ScriptedSpawn {
+  minute: number;
+  enemyType: number;
+  count: number;
+}
+
+export interface ProceduralSpawn {
+  enemyType: number;
+  intervalSeconds: number; // How often this spawn event occurs
+  baseCount: number; // Initial number of enemies spawned
+  countIncreasePerMinute: number; // Linear growth in enemy count over time
+  startTimeMinute: number; // When does this procedural rule start applying
+  endTimeMinute?: number; // Optional end time for this rule
+}
+
+export interface LevelArchetype {
+  id: string;
+  name: string;
+  completionTarget: CompletionTarget;
+  scriptedSpawns: ScriptedSpawn[];
+  proceduralSpawns: ProceduralSpawn[];
+}
+
 export interface Registry {
   player: { 
     id: string; 
@@ -64,12 +92,17 @@ export interface Registry {
   };
   enemies: Record<string, EnemyArchetype>;
   weapons: Record<string, WeaponArchetype>;
-  spawning: {
-    interval: number;
-    distance: number;
+  difficulty: {
+    spawnIntervalMin: number;
+    spawnIntervalMax: number;
+    spawnDistance: number;
+    statScalePerMinute: number;
+    hardModeMinute: number;
+    swarmSurgeMinute: number;
   };
   metaUpgrades: Record<string, MetaUpgrade>;
   inGameUpgrades: InGameUpgrade[];
+  levels: Record<string, LevelArchetype>;
 }
 
 export const REGISTRY: Registry = {
@@ -82,12 +115,18 @@ export const REGISTRY: Registry = {
     pickupRadius: 100,
     collectionRadius: 20,
     magnetismSpeed: 8,
-    startingXPToNextLevel: 100,
-    xpLevelMultiplier: 1.2
+    startingXPToNextLevel: 40,
+    xpLevelMultiplier: 1.12
   },
   enemies: {
-    BASIC: { id: 'BASIC', health: 10, speed: 2, radius: 12, color: 0xff0000, xpValue: 10, goldValue: 1 },
-    FAST: { id: 'FAST', health: 5, speed: 4, radius: 10, color: 0xffaa00, xpValue: 15, goldValue: 2 }
+    BASIC:         { id: 'BASIC',         health: 10,  speed: 2.0, radius: 12, color: 0xff0000, xpValue: 15,  goldValue: 1 },
+    FAST:          { id: 'FAST',          health: 5,   speed: 4.0, radius: 10, color: 0xffaa00, xpValue: 20,  goldValue: 2 },
+    TANK:          { id: 'TANK',          health: 50,  speed: 1.2, radius: 22, color: 0x00cc44, xpValue: 50,  goldValue: 5 },
+    SWARM:         { id: 'SWARM',         health: 3,   speed: 4.5, radius: 6,  color: 0xff44cc, xpValue: 8,   goldValue: 1 },
+    SPLITTER:      { id: 'SPLITTER',      health: 20,  speed: 2.2, radius: 16, color: 0xaa00ff, xpValue: 30,  goldValue: 3 },
+    MINI_SPLITTER: { id: 'MINI_SPLITTER', health: 5,   speed: 3.0, radius: 8,  color: 0xcc88ff, xpValue: 12,  goldValue: 1 },
+    RANGED:        { id: 'RANGED',        health: 15,  speed: 1.8, radius: 13, color: 0xff00cc, xpValue: 25,  goldValue: 3 },
+    BOSS:          { id: 'BOSS',          health: 200, speed: 1.5, radius: 36, color: 0xcc0011, xpValue: 200, goldValue: 20 }
   },
   weapons: {
     WAND: {
@@ -217,9 +256,13 @@ export const REGISTRY: Registry = {
       radiusScale: 0.05
     }
   },
-  spawning: {
-    interval: 60,
-    distance: 600
+  difficulty: {
+    spawnIntervalMin: 8,
+    spawnIntervalMax: 20,
+    spawnDistance: 600,
+    statScalePerMinute: 0.15,
+    hardModeMinute: 3,
+    swarmSurgeMinute: 5,
   },
   metaUpgrades: {
     health: { id: 'health', name: 'Health', costBase: 100, costMultiplier: 1, bonusPerLevel: 20 },
@@ -238,7 +281,30 @@ export const REGISTRY: Registry = {
       description: 'Increases movement speed', 
       effect: (engine) => { engine.playerSpeedBonus += 0.5; } 
     }
-  ]
+  ],
+  levels: {
+    STAGE_1: {
+      id: 'STAGE_1',
+      name: 'The Awakening',
+      completionTarget: { type: 'TIME', minutes: 5 },
+      scriptedSpawns: [
+        { minute: 3, enemyType: 7 /* BOSS */, count: 1 },
+        { minute: 5, enemyType: 7 /* BOSS */, count: 2 }
+      ],
+      proceduralSpawns: [
+        // Basic enemies start immediately, growing over time
+        { enemyType: 0 /* BASIC */, intervalSeconds: 2, baseCount: 1, countIncreasePerMinute: 0.5, startTimeMinute: 0 },
+        // Fast enemies start at 1 minute
+        { enemyType: 1 /* FAST */, intervalSeconds: 5, baseCount: 1, countIncreasePerMinute: 0.2, startTimeMinute: 1 },
+        // Tank enemies start at 2 minutes
+        { enemyType: 2 /* TANK */, intervalSeconds: 10, baseCount: 1, countIncreasePerMinute: 0.1, startTimeMinute: 2 },
+        // Ranged enemies start at 2.5 minutes
+        { enemyType: 6 /* RANGED */, intervalSeconds: 8, baseCount: 1, countIncreasePerMinute: 0.2, startTimeMinute: 2.5 },
+        // Swarms start appearing in bursts from minute 3
+        { enemyType: 3 /* SWARM */, intervalSeconds: 15, baseCount: 5, countIncreasePerMinute: 2, startTimeMinute: 3 }
+      ]
+    }
+  }
 };
 
 export const WEAPON_INDEX_MAP: Record<number, string> = {
@@ -264,3 +330,27 @@ export const WEAPON_ID_MAP: Record<string, number> = {
   'WHIRLWIND': 7,
   'SENTRY_TURRET': 8
 };
+
+// Enemy subType index → registry key (ordered to match Object.values(REGISTRY.enemies))
+export const ENEMY_INDEX_MAP: Record<number, string> = {
+  0: 'BASIC',
+  1: 'FAST',
+  2: 'TANK',
+  3: 'SWARM',
+  4: 'SPLITTER',
+  5: 'MINI_SPLITTER',
+  6: 'RANGED',
+  7: 'BOSS'
+};
+
+// Named constants for clarity throughout the codebase
+export const ENEMY_SUBTYPE = {
+  BASIC:         0,
+  FAST:          1,
+  TANK:          2,
+  SWARM:         3,
+  SPLITTER:      4,
+  MINI_SPLITTER: 5,
+  RANGED:        6,
+  BOSS:          7,
+} as const;

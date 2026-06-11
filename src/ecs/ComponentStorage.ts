@@ -23,6 +23,7 @@ export class ComponentStorage {
   public level: Uint8Array;
   public timer: Float32Array;
   public parent: Int32Array;
+  public speedMult: Float32Array;
 
   constructor(maxEntities: number) {
     this.x = new Float32Array(maxEntities);
@@ -43,5 +44,9 @@ export class ComponentStorage {
     // Initialize parent to -1 (meaning no parent)
     this.parent = new Int32Array(maxEntities);
     this.parent.fill(-1);
+
+    // Default speed multiplier is 1x (no scaling)
+    this.speedMult = new Float32Array(maxEntities);
+    this.speedMult.fill(1.0);
   }
 }

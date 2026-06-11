@@ -1,6 +1,7 @@
 import * as PIXI from 'pixi.js';
 import { Engine } from '../Engine';
 import { EntityType } from '../ecs/ComponentStorage';
+import { ENEMY_SUBTYPE } from '../data/Registry';
 
 function spawnXPGem(engine: Engine, x: number, y: number, xpValue: number, goldValue: number) {
   const { components, em } = engine;
@@ -25,13 +26,26 @@ function spawnXPGem(engine: Engine, x: number, y: number, xpValue: number, goldV
 }
 
 function killEnemy(engine: Engine, enemyIndex: number) {
+  engine.kills++;
   const { components } = engine;
-  components.type[enemyIndex] = EntityType.NONE; // Kill enemy
+  const subType = components.subType[enemyIndex];
+  const ex = components.x[enemyIndex];
+  const ey = components.y[enemyIndex];
+
+  components.type[enemyIndex] = EntityType.NONE;
   const enemySprite = engine.renderSystem.getSprite(enemyIndex);
   if (enemySprite) {
     enemySprite.visible = false;
   }
-  spawnXPGem(engine, components.x[enemyIndex], components.y[enemyIndex], components.xpValue[enemyIndex], components.goldValue[enemyIndex]);
+  spawnXPGem(engine, ex, ey, components.xpValue[enemyIndex], components.goldValue[enemyIndex]);
+
+  // SPLITTER on-death: spawn two Mini-Splitters
+  if (subType === ENEMY_SUBTYPE.SPLITTER) {
+    const offsets = [[-14, 0], [14, 0]];
+    for (const [ox, oy] of offsets) {
+      engine.spawnSystem.spawnEnemyAt(engine, ENEMY_SUBTYPE.MINI_SPLITTER, ex + ox, ey + oy);
+    }
+  }
 }
 
 function detonateMine(engine: Engine, mineIndex: number) {
@@ -99,6 +113,28 @@ export function CollisionSystem(engine: Engine, dt: number) {
     // Projectile vs Enemy
     if (components.type[i] === EntityType.PROJECTILE) {
       if (components.subType[i] === 2 || components.subType[i] === 8) continue; // Skip visual explosions and sentry turrets
+
+      // RANGED_BULLET (subType 10): hits player, not enemies
+      if (components.subType[i] === 10) {
+        if (engine.player !== -1) {
+          const rI     = components.radius[i];
+          const rPlayer= components.radius[engine.player];
+          const dx = components.x[i] - components.x[engine.player];
+          const dy = components.y[i] - components.y[engine.player];
+          const distSq = dx * dx + dy * dy;
+          const minDist = rI + rPlayer;
+          if (distSq < minDist * minDist) {
+            components.health[engine.player] -= components.damage[i];
+            components.type[i] = EntityType.NONE;
+            const bSprite = engine.renderSystem.getSprite(i);
+            if (bSprite) bSprite.visible = false;
+            if (components.health[engine.player] <= 0) {
+              console.log("Player DIED");
+            }
+          }
+        }
+        continue;
+      }
 
       if (components.subType[i] === 6) {
         // Laser continuous segment ticking damage
